@@ -38,7 +38,8 @@ export default function LoginPage() {
 
     try {
       await withLoading(async () => {
-        const response = await fetch('/api/auth/login', {
+        const apiOrigin = import.meta.env.VITE_API_ORIGIN ?? ''
+        const response = await fetch(`${apiOrigin}/api/auth/login`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
