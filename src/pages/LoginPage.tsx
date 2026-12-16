@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react'
 import { useLoading } from '@/contexts/LoadingContext'
+import type { Session } from '@/lib/api'
 
 const logoFiles = import.meta.glob<string>(
   '/src/assets/church-logo.{svg,png,webp,jpg,jpeg}',
@@ -9,15 +10,6 @@ const logoFiles = import.meta.glob<string>(
 )
 const logoUrl = Object.values(logoFiles)[0]
 
-type LoginResponse = {
-  access_token: string
-  user: {
-    id: number
-    username: string
-    nama: string
-    peran: string
-  }
-}
 
 function readSavedUsername() {
   try {
@@ -27,7 +19,7 @@ function readSavedUsername() {
   }
 }
 
-export default function LoginPage() {
+export default function LoginPage({ onLogin, notice = '' }: { onLogin: (session: Session) => void; notice?: string }) {
   const [username, setUsername] = useState(readSavedUsername)
   const [rememberUsername, setRememberUsername] = useState(
     username !== '',
@@ -36,7 +28,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const { isLoading: loading, withLoading } = useLoading()
   const [error, setError] = useState('')
-  const [session, setSession] = useState<LoginResponse | null>(null)
+
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -77,7 +69,7 @@ export default function LoginPage() {
         }
 
 
-        setSession(data)
+        onLogin(data)
         setPassword('')
       })
     } catch (error) {
@@ -115,16 +107,10 @@ export default function LoginPage() {
 
         <section className="login-access" aria-labelledby="login-title">
           <div className="login-form-wrap">
-            <h2 id="login-title">{session ? 'Selamat datang kembali.' : 'Masuk ke Oikonomos'}</h2>
-            {session ? (
-              <div className="login-session" role="status">
-                <p>Selamat datang, {session.user.nama}.</p>
-                <p>Peran: {session.user.peran}</p>
-                <button className="login-submit" type="button" onClick={() => setSession(null)}>Keluar</button>
-              </div>
-            ) : (
+            <h2 id="login-title">Masuk ke Oikonomos</h2>
               <>
                 <p className="login-description">Gunakan akun Anda untuk melanjutkan pelayanan.</p>
+                {notice && <p role="status" className="login-description">{notice}</p>}
                 <form onSubmit={handleSubmit} className="login-form" aria-busy={loading}>
                   <p className="required-note">Username dan password wajib diisi.</p>
                   <div className="login-field">
@@ -166,7 +152,7 @@ export default function LoginPage() {
                 </form>
                 <p className="login-help">Belum memiliki akun atau kesulitan masuk?<br />Hubungi pengurus gereja Anda.</p>
               </>
-            )}
+
           </div>
         </section>
       </div>
