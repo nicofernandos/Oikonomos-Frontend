@@ -1,7 +1,15 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * paper: oklch(99% 0.003 250) · accent: oklch(46% 0.18 261) · display: Geist Variable · body: Geist Variable
+ * nav: logo and wordmark · footer: welcome marquee with pause · signature: church stewardship login
+ * states: loading, error, success · axes: light/grotesk-sans/cool · posture: committed · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R4 V3 · weakest: S, kept church finance and inventory rather than generic dashboard claims */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./styles/tokens.css";
+@import "./styles/base.css" layer(base);
+@import "./styles/login.css";
 
 @custom-variant dark (&:is(.dark *));
 :root {
@@ -152,7 +160,7 @@ h2 {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-xs);
   @media (max-width: 1024px) {
     font-size: 20px;
   }
@@ -172,7 +180,7 @@ code,
 code {
   font-size: 15px;
   line-height: 135%;
-  padding: 4px 8px;
+  padding: var(--space-2xs) var(--space-xs);
   background: var(--code-bg);
 }
 
@@ -219,39 +227,6 @@ code {
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
 
 @layer base {
   * {
@@ -260,3 +235,33 @@ code {
     @apply bg-background text-foreground;}
   html {
     @apply font-sans;}}
+
+.footer-marquee-item {
+  flex-shrink: 0;
+  min-width: 100%;
+  padding-inline: 2rem;
+  white-space: nowrap;
+  animation: footer-scroll 24s linear infinite;
+}
+
+@keyframes footer-scroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-marquee-item {
+    animation: none;
+    width: 100%;
+    white-space: normal;
+  }
+
+  .footer-marquee-item + .footer-marquee-item {
+    display: none;
+  }
+}

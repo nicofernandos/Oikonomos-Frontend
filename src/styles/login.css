@@ -1,0 +1,104 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * paper: oklch(99% 0.003 250) · accent: oklch(46% 0.18 261) · display: Geist Variable · body: Geist Variable
+ * nav: logo and wordmark · footer: welcome marquee with pause · signature: church stewardship login
+ * states: loading, error, success · posture: committed · axes: light/grotesk-sans/cool · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R4 V3 · weakest: S, church finance and inventory anchor the introduction */
+/* Hallmark · dismissed 25 · the introduction is one sentence on two lines, not running prose; its 34ch measure keeps the form dominant */
+/* Hallmark · finish-review: subagent · mobile form priority resolved; labelled logo placeholder retained as requested, not a final logo */
+:root:root {
+  font: 16px/1.55 var(--font-body);
+  letter-spacing: normal;
+  color-scheme: light;
+  --background: var(--color-paper);
+  --foreground: var(--color-ink);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-accent-ink);
+}
+html, html body { overflow-x: clip; }
+html body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
+#root#root { width: 100%; max-width: none; border: 0; text-align: left; }
+.login-page { width: 100%; max-width: 1360px; margin-inline: auto; padding: var(--space-xl) var(--space-2xl) var(--space-lg); flex: 1; display: flex; flex-direction: column; }
+.login-brand { display: flex; align-items: center; gap: var(--space-md); }
+.church-logo { width: 56px; height: 56px; flex-shrink: 0; display: grid; place-items: center; }
+.church-logo[data-logo-placeholder] { border: 1px dashed var(--color-field-edge); border-radius: var(--radius-input); color: var(--color-muted); font-size: var(--text-sm); background: var(--color-paper-2); }
+.church-logo img { width: 100%; height: 100%; object-fit: contain; }
+.brand-name { font-size: var(--text-xl); font-weight: 700; letter-spacing: var(--tracking-display); color: var(--color-ink); }
+.login-layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: stretch; margin-top: var(--space-xl); min-height: 560px; }
+.login-intro { display: flex; flex-direction: column; justify-content: center; padding: var(--space-2xl) var(--space-xl); background: var(--color-field); color: var(--color-field-ink); border-radius: var(--radius-card); }
+.login-intro h1 { color: var(--color-field-ink); font: 500 var(--text-intro)/1.12 var(--font-display); letter-spacing: var(--tracking-display); margin: 0; max-width: 16ch; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+.intro-copy > p { margin-top: var(--space-lg); max-width: 34ch; color: var(--color-field-muted); font-size: var(--text-md); line-height: 1.65; }
+.ministry-areas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); margin: var(--space-2xl) 0 0; padding-top: var(--space-lg); border-top: 1px solid var(--color-field-rule); }
+.ministry-areas dt { font-size: var(--text-md); font-weight: 500; }
+.ministry-areas dd { margin: var(--space-xs) 0 0; color: var(--color-field-muted); font-size: var(--text-sm); }
+.login-intro .intro-note { margin-top: var(--space-xl); color: var(--color-field-muted); font-size: var(--text-sm); }
+.login-access { display: flex; align-items: center; justify-content: center; padding: var(--space-xl) 0; }
+.login-form-wrap { width: 100%; max-width: 390px; }
+.login-access h2 { margin: 0; font: 500 var(--text-2xl)/1.25 var(--font-display); color: var(--color-ink); letter-spacing: var(--tracking-display); overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+.login-description { margin-top: var(--space-sm); color: var(--color-muted); font-size: var(--text-md); }
+.login-form { display: flex; flex-direction: column; margin-top: var(--space-xl); }
+.required-note { color: var(--color-muted); font-size: var(--text-sm); margin-bottom: var(--space-md); }
+.login-field + .login-field { margin-top: var(--space-lg); }
+.login-field label { display: block; margin-bottom: var(--space-xs); font-size: var(--text-sm); font-weight: 500; }
+.input-wrap { position: relative; }
+.input-wrap input { width: 100%; height: 48px; padding: var(--space-sm) var(--space-xl); border: 1px solid var(--color-field-edge); border-radius: var(--radius-input); background: var(--color-paper); color: var(--color-ink); font: inherit; }
+.field-icon { position: absolute; top: 50%; left: var(--space-sm); transform: translateY(-50%); color: var(--color-muted); pointer-events: none; }
+.input-wrap input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.input-wrap input[aria-invalid="true"] { border-color: var(--color-error); }
+.password-toggle { position: absolute; right: var(--space-3xs); top: var(--space-3xs); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--radius-input); color: var(--color-muted); background: transparent; cursor: pointer; }
+.remember-username { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; margin-top: var(--space-sm); font-size: var(--text-sm); cursor: pointer; width: fit-content; }
+.remember-username input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.login-feedback { min-height: 24px; margin: var(--space-2xs) 0 var(--space-xs); color: var(--color-error); font-size: var(--text-sm); }
+.login-submit { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: var(--space-sm) var(--space-lg); border: 1px solid transparent; border-radius: var(--radius-input); background: var(--color-accent); color: var(--color-accent-ink); font: 500 var(--text-md)/1.5 var(--font-body); cursor: pointer; }
+.login-submit:active { background: var(--color-accent-hover); transform: translateY(1px); }
+.password-toggle:active, .marquee-toggle:active { background: var(--color-paper-3); }
+.login-page button:focus-visible, .site-footer button:focus-visible, .remember-username input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.login-page :disabled { opacity: 0.55; cursor: not-allowed; }
+.login-page [aria-busy="true"] { cursor: progress; }
+.login-help { border-top: 1px solid var(--color-rule); margin-top: var(--space-lg); padding-top: var(--space-lg); color: var(--color-muted); font-size: var(--text-sm); line-height: 1.65; }
+.login-session { display: flex; flex-direction: column; gap: var(--space-lg); margin-top: var(--space-lg); }
+.site-footer { width: 100%; max-width: 1360px; margin-inline: auto; padding: var(--space-lg) var(--space-2xl); display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); color: var(--color-muted); font-size: var(--text-xs); }
+.footer-welcome { display: flex; min-width: 0; align-items: center; gap: var(--space-xs); max-width: 560px; }
+.footer-marquee { display: flex; overflow: hidden; min-width: 0; }
+.site-footer .footer-marquee-item { min-width: 100%; padding-inline: var(--space-lg); animation-play-state: inherit; }
+.footer-welcome:hover .footer-marquee-item, .footer-welcome:focus-within .footer-marquee-item { animation-play-state: paused; }
+.marquee-toggle { flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--radius-input); background: transparent; color: var(--color-muted); cursor: pointer; }
+.footer-copyright { flex-shrink: 0; }
+.login-loading-overlay { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-md); background: var(--color-paper); color: var(--color-ink); }
+.login-loading-spinner { width: 32px; height: 32px; color: var(--color-accent); animation: login-spin 1s linear infinite; }
+@keyframes login-spin { to { transform: rotate(360deg); } }
+@media (hover: hover) {
+  .login-submit:hover:not(:disabled) { background: var(--color-accent-hover); }
+  .password-toggle:hover:not(:disabled), .marquee-toggle:hover { background: var(--color-paper-2); }
+  .input-wrap input:hover:not(:disabled) { background: var(--color-paper-2); }
+}
+@media (max-width: 1100px) {
+  .login-page { padding-inline: var(--space-xl); }
+  .login-layout { gap: var(--space-xl); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .login-intro h1 { font-size: var(--text-3xl); }
+  .login-intro { padding: var(--space-xl) var(--space-lg); }
+  .ministry-areas { grid-template-columns: minmax(0, 1fr); }
+  .site-footer { padding-inline: var(--space-xl); }
+}
+@media (max-width: 760px) {
+  .login-page { padding: var(--space-lg); }
+  .login-brand { gap: var(--space-sm); }
+  .church-logo { width: 44px; height: 44px; }
+  .login-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); margin-top: var(--space-lg); min-height: 0; }
+  .login-intro { padding: var(--space-xl) var(--space-lg); }
+  .login-intro h1 { font-size: var(--text-2xl); max-width: 22ch; }
+  .intro-copy > p { margin-top: var(--space-md); }
+  .ministry-areas, .login-intro .intro-note { display: none; }
+  .login-access { padding: 0; order: -1; }
+  .login-form-wrap { max-width: 480px; }
+  .login-access h2 { font-size: var(--text-xl); }
+  .login-form { margin-top: var(--space-lg); }
+  .site-footer { flex-direction: column; align-items: stretch; gap: var(--space-xs); padding: var(--space-lg); }
+  .footer-welcome { max-width: none; }
+  .footer-copyright { text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-loading-spinner { animation: none; }
+  .login-submit:active { transform: none; }
+  .site-footer .footer-marquee-item { animation: none; white-space: normal; padding: 0; }
+  .site-footer .footer-marquee-item + .footer-marquee-item, .marquee-toggle { display: none; }
+}

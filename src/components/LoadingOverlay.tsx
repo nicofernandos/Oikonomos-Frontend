@@ -6,16 +6,17 @@ export function LoadingOverlay({ visible }: { visible: boolean }) {
   return (
     <div
       role="status"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white"
+      className="login-loading-overlay"
+      aria-live="polite"
     >
       <Loader
         aria-hidden="true"
         strokeWidth={2.5}
-        className="size-8 animate-spin text-blue-500"
+        className="login-loading-spinner"
       />
 
-      <span className="text-sm text-gray-500">
-        Loading...
+      <span>
+        Sedang masuk…
       </span>
     </div>
   )

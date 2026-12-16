@@ -1,16 +1,13 @@
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { UserRound,LockKeyhole } from 'lucide-react'
+import { Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react'
 import { useLoading } from '@/contexts/LoadingContext'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+
+const logoFiles = import.meta.glob<string>(
+  '/src/assets/church-logo.{svg,png,webp,jpg,jpeg}',
+  { eager: true, query: '?url', import: 'default' },
+)
+const logoUrl = Object.values(logoFiles)[0]
 
 type LoginResponse = {
   access_token: string
@@ -22,9 +19,21 @@ type LoginResponse = {
   }
 }
 
+function readSavedUsername() {
+  try {
+    return localStorage.getItem('username') ?? ''
+  } catch {
+    return ''
+  }
+}
+
 export default function LoginPage() {
-  const [username, setUsername] = useState('')
+  const [username, setUsername] = useState(readSavedUsername)
+  const [rememberUsername, setRememberUsername] = useState(
+    username !== '',
+  )
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const { isLoading: loading, withLoading } = useLoading()
   const [error, setError] = useState('')
   const [session, setSession] = useState<LoginResponse | null>(null)
@@ -57,6 +66,17 @@ export default function LoginPage() {
           throw new Error(message || 'Login gagal')
         }
 
+        try {
+          if (rememberUsername) {
+            localStorage.setItem('username', username)
+          } else {
+            localStorage.removeItem('username')
+          } // Menutup else
+        } catch { // Menutup try, lalu membuka catch
+          // Login tetap berlanjut jika penyimpanan browser tidak tersedia.
+        }
+
+
         setSession(data)
         setPassword('')
       })
@@ -68,106 +88,88 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-background p-6 text-foreground">
-        <Card
-            className="
-                w-full max-w-sm text-left
-                border border-blue-900 py-3 px-4 shadow-lg
-                transition duration-200
-                hover:bg-blue-100
-                hover:border-blue-300
-                hover:shadow-xl
-                hover:-translate-y-1
-            "
-            >
-        <CardHeader>
-          <CardTitle className='text-center'>Oikonomos</CardTitle>
-          <CardDescription className='text-shadow-xs text-shadow-blue-600'>
-            Silahkan Login.
-          </CardDescription>
-        </CardHeader>
-
-        <CardContent>
-          {session ? (
-            <div className="space-y-4">
-              <p>Selamat datang, {session.user.nama}.</p>
-              <p>Peran: {session.user.peran}</p>
-
-              <Button
-                type="button"
-                onClick={() => setSession(null)}
-              >
-                Keluar
-              </Button>
-            </div>
+    <main className="login-page">
+      <header className="login-brand" aria-label="Oikonomos">
+        <span className="church-logo" data-logo-placeholder={!logoUrl || undefined}>
+          {logoUrl ? (
+            <img src={logoUrl} width="56" height="56" alt="Logo gereja" />
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <label htmlFor="username" className="text-sm font-medium">
-                  Username
-                </label>
-                <div className="relative">
-                  <UserRound
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                <Input
-                  id="username"
-                  name="username"
-                  className="h-10 pl-10 pr-3 py-2 border-blue-300"
-                  placeholder='Masukkan Username'
-                  autoComplete="username"
-                  value={username}
-                  onChange={(event) => setUsername(event.target.value)}
-                  disabled={loading}
-                  required
-                />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label htmlFor="password" className="text-sm font-medium">
-                  Password
-                </label>
-                   <div className="relative">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                <Input
-                  id="password"
-                  name="password"
-                  className='h-10 pl-10 pr-3 py-4 border-blue-300'
-                  type="password"
-                  placeholder='Masukkan Passowrd'
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  disabled={loading}
-                  required
-                />
-                </div>
-              </div>
-
-              {error && (
-                <p role="alert" className="text-sm text-destructive">
-                  {error}
-                </p>
-              )}
-
-            <Button
-            type="submit"
-            className="w-full h-10 gap-2 px-3 py-2 text-base hover:text-shadow-md text-shadow-white hover:text-shadow-blue-600 hover:text-blue-200"
-            disabled={loading}
-            aria-busy={loading}
-            >
-
-              {loading ? 'Sedang masuk…' : 'Login'}
-            </Button>
-            </form>
+            <span>Logo</span>
           )}
-        </CardContent>
-      </Card>
+        </span>
+        <span className="brand-name">Oikonomos</span>
+      </header>
+
+      <div className="login-layout">
+        <section className="login-intro" aria-labelledby="intro-title">
+          <div className="intro-copy">
+            <h1 id="intro-title">Tata kelola gereja.<br />Ruang untuk melayani.</h1>
+            <p>Kelola keuangan dan inventaris gereja dalam satu aplikasi.</p>
+          </div>
+          <dl className="ministry-areas">
+            <div><dt>Keuangan gereja</dt><dd>Pengelolaan keuangan</dd></div>
+            <div><dt>Inventaris gereja</dt><dd>Pengelolaan aset gereja</dd></div>
+          </dl>
+          <p className="intro-note">Oikonomos, untuk pelayanan gereja Anda.</p>
+        </section>
+
+        <section className="login-access" aria-labelledby="login-title">
+          <div className="login-form-wrap">
+            <h2 id="login-title">{session ? 'Selamat datang kembali.' : 'Masuk ke Oikonomos'}</h2>
+            {session ? (
+              <div className="login-session" role="status">
+                <p>Selamat datang, {session.user.nama}.</p>
+                <p>Peran: {session.user.peran}</p>
+                <button className="login-submit" type="button" onClick={() => setSession(null)}>Keluar</button>
+              </div>
+            ) : (
+              <>
+                <p className="login-description">Gunakan akun Anda untuk melanjutkan pelayanan.</p>
+                <form onSubmit={handleSubmit} className="login-form" aria-busy={loading}>
+                  <p className="required-note">Username dan password wajib diisi.</p>
+                  <div className="login-field">
+                    <label htmlFor="username">Username</label>
+                    <div className="input-wrap">
+                      <UserRound aria-hidden="true" className="field-icon" size={18} />
+                      <input id="username" name="username" autoComplete="username"
+                        value={username} onChange={(event) => setUsername(event.target.value)}
+                        disabled={loading} required aria-required="true"
+                        aria-invalid={error ? true : undefined} aria-describedby={error ? 'login-error' : undefined} />
+                    </div>
+                  </div>
+                  <div className="login-field">
+                    <label htmlFor="password">Password</label>
+                    <div className="input-wrap">
+                      <LockKeyhole aria-hidden="true" className="field-icon" size={18} />
+                      <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
+                        value={password} onChange={(event) => setPassword(event.target.value)}
+                        disabled={loading} required aria-required="true"
+                        aria-invalid={error ? true : undefined} aria-describedby={error ? 'login-error' : undefined} />
+                      <button className="password-toggle" type="button" disabled={loading}
+                        aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                        aria-pressed={showPassword} onClick={() => setShowPassword((value) => !value)}>
+                        {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                      </button>
+                    </div>
+                  </div>
+                  <label className="remember-username">
+                    <input type="checkbox" checked={rememberUsername}
+                      onChange={(event) => setRememberUsername(event.target.checked)} disabled={loading} />
+                    <span>Ingat username</span>
+                  </label>
+                  <div className="login-feedback" aria-live="polite">
+                    {error && <p id="login-error" role="alert">{error}</p>}
+                  </div>
+                  <button type="submit" className="login-submit" disabled={loading} aria-busy={loading}>
+                    {loading ? 'Sedang masuk…' : 'Login'}
+                  </button>
+                </form>
+                <p className="login-help">Belum memiliki akun atau kesulitan masuk?<br />Hubungi pengurus gereja Anda.</p>
+              </>
+            )}
+          </div>
+        </section>
+      </div>
     </main>
   )
 }
