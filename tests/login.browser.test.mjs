@@ -38,6 +38,7 @@ async function openPage(t, response) {
     const url = new URL(request.url())
     if (url.pathname.startsWith('/api/')) {
       requests.push(request)
+      if (request.method() === 'GET') return route.fulfill({ json: [] })
       if (response) return response(route)
       return route.abort()
     }
@@ -88,7 +89,7 @@ test('mocked login preserves loading, session, remembered username and logout', 
   assert.equal(await page.locator('#username').isDisabled(), true)
   finish()
   await page.getByText('Selamat datang, Pengurus Contoh.').waitFor()
-  assert.equal(requests.length, 1)
+  assert.equal(requests.filter((request) => request.method() === 'POST').length, 1)
   assert.equal(requests[0].method(), 'POST')
   assert.deepEqual(requests[0].postDataJSON(), { username: 'pengurus-contoh', password: 'password-contoh' })
   assert.equal(await page.evaluate(() => localStorage.getItem('username')), 'pengurus-contoh')
@@ -123,9 +124,9 @@ test('network failure restores the form without showing success', async (t) => {
   assert.equal(await page.getByRole('button', { name: 'Keluar' }).count(), 0)
 })
 
-test('layout fits phone through desktop, with logo placeholder and keyboard focus', async (t) => {
+test('layout fits phone through desktop, with church logo and keyboard focus', async (t) => {
   const { page } = await openPage(t)
-  assert.equal(await page.locator('[data-logo-placeholder]').textContent(), 'Logo')
+  assert.equal(await page.getByRole('img', { name: 'Logo gereja' }).evaluate((image) => image.complete && image.naturalWidth > 0), true)
   for (const width of [320, 375, 414, 768, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 800 })
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `Overflow at ${width}px`)

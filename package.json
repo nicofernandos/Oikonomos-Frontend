@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:login": "node --test tests/login.browser.test.mjs",
+    "test:dashboard": "node --test tests/dashboard.browser.test.mjs",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
