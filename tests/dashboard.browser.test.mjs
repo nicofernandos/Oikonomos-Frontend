@@ -24,7 +24,7 @@ before(async () => {
     await delay(100)
   }
   const executablePath = process.env.CHROME_PATH ?? (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : chromium.executablePath())
-  browser = await chromium.launch({ headless: true, executablePath })
+  browser = await chromium.launch({ headless: true, executablePath, args: ['--disable-gpu'] })
 })
 after(async () => { await browser?.close(); server?.kill() })
 
@@ -53,6 +53,23 @@ async function login(t, overrides = {}) {
   return { page, requests }
 }
 
+test('desktop layout separates sidebar, navbar, page header and footer', async (t) => {
+  const { page } = await login(t)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.locator('[data-total-saldo]').waitFor()
+  const sidebar = page.getByRole('complementary', { name: 'Menu aplikasi' })
+  await sidebar.waitFor({ timeout: 3000 })
+  assert.equal(await sidebar.getByRole('navigation', { name: 'Navigasi utama' }).count(), 1)
+  assert.equal(await sidebar.getByRole('link', { name: 'Ringkasan', exact: true }).getAttribute('aria-current'), 'page')
+  assert.equal(await page.getByRole('banner').getByText(session.user.nama, { exact: true }).isVisible(), true)
+  assert.equal(await page.getByRole('main').getByRole('heading', { level: 1 }).innerText(), 'Ringkasan pelayanan')
+  assert.equal(await page.getByRole('contentinfo').getByText(`Akses baca sebagai ${session.user.peran}`).isVisible(), true)
+  assert.equal(await page.getByRole('main').evaluate((el) => getComputedStyle(el).textAlign), 'left')
+  const menuBox = await sidebar.boundingBox()
+  const mainBox = await page.getByRole('main').boundingBox()
+  assert.ok(mainBox.x >= menuBox.x + menuBox.width)
+})
+
 test('login opens a dashboard using authenticated backend contracts and exact money', async (t) => {
   const { page, requests } = await login(t)
   await page.getByRole('heading', { name: 'Ringkasan pelayanan' }).waitFor({ timeout: 5000 })
@@ -66,6 +83,55 @@ test('login opens a dashboard using authenticated backend contracts and exact mo
   await page.getByRole('button', { name: 'Keluar', exact: true }).click()
   await page.getByRole('button', { name: 'Login', exact: true }).waitFor()
   assert.equal(await page.evaluate(() => localStorage.getItem('access_token')), null)
+})
+
+test('mobile navigation traps focus, closes on Escape and navigates without duplicate visible menus', async (t) => {
+  const { page } = await login(t)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.locator('[data-total-saldo]').waitFor()
+  const toggle = page.getByRole('button', { name: 'Buka menu navigasi' })
+  await toggle.click()
+  const dialog = page.getByRole('dialog', { name: 'Navigasi aplikasi' })
+  await dialog.waitFor()
+  assert.equal(await page.getByRole('navigation', { name: 'Navigasi utama' }).count(), 1)
+  for (let index = 0; index < 8; index++) {
+    await page.keyboard.press('Tab')
+    assert.equal(await dialog.evaluate((el) => el.contains(document.activeElement)), true)
+  }
+  await page.keyboard.press('Escape')
+  assert.equal(await dialog.isVisible(), false)
+  assert.equal(await toggle.evaluate((el) => el === document.activeElement), true)
+  await toggle.click()
+  await dialog.getByRole('link', { name: 'Inventaris', exact: true }).click()
+  assert.equal(await dialog.isVisible(), false)
+  await page.getByRole('heading', { name: 'Inventaris gereja', exact: true }).waitFor()
+  await toggle.click()
+  assert.equal(await dialog.getByRole('link', { name: 'Inventaris', exact: true }).getAttribute('aria-current'), 'page')
+  await page.getByRole('button', { name: 'Tutup menu navigasi' }).click()
+  await toggle.click()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.waitForFunction(() => !document.querySelector('#mobile-navigation').open)
+  assert.equal(await page.getByRole('navigation', { name: 'Navigasi utama' }).count(), 1)
+})
+
+test('workspace uses the full desktop viewport, including ultrawide, and footer fills short pages', async (t) => {
+  const { page } = await login(t)
+  await page.getByRole('link', { name: 'Inventaris', exact: true }).click()
+  for (const width of [1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 1080 })
+    const geometry = await page.evaluate(() => {
+      const shell = document.querySelector('.dashboard-shell').getBoundingClientRect()
+      const workspace = document.querySelector('.app-workspace').getBoundingClientRect()
+      const main = document.querySelector('main').getBoundingClientRect()
+      const footer = document.querySelector('.dashboard-footer').getBoundingClientRect()
+      return { shellLeft: shell.left, shellRight: shell.right, workspaceRight: workspace.right, mainRight: main.right, footerBottom: footer.bottom, width: innerWidth, height: innerHeight }
+    })
+    assert.equal(geometry.shellLeft, 0)
+    assert.equal(geometry.shellRight, geometry.width)
+    assert.equal(geometry.workspaceRight, geometry.width)
+    assert.equal(geometry.mainRight, geometry.width)
+    assert.equal(geometry.footerBottom, geometry.height)
+  }
 })
 
 test('transaction search survives navigation through URL state', async (t) => {
@@ -178,10 +244,15 @@ test('dashboard fits mobile to wide desktop without hiding ledger values', async
       return '<!doctype html>' + html.outerHTML
     })
     await writeFile('.hallmark/dashboard/render.html', snapshot)
+    // Render the verified DOM in a fresh document: this Chrome build can capture stale SPA frames.
+    const preview = await page.context().newPage()
+    await preview.setContent(snapshot.replace('<head>', `<head><base href="${origin}/">`))
+    await preview.evaluate(() => document.fonts.ready)
+    await preview.waitForFunction(() => [...document.images].every((image) => image.complete))
     for (const width of [375, 1280, 1440, 1920]) {
-      await page.setViewportSize({ width, height: width === 375 ? 812 : 900 })
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-      await page.screenshot({ path: `.hallmark/dashboard/${width}.png`, fullPage: true })
+      await preview.setViewportSize({ width, height: width === 375 ? 812 : 900 })
+      await preview.screenshot({ path: `.hallmark/dashboard/${width}.png`, fullPage: true, animations: 'disabled' })
     }
+    await preview.close()
   }
 })
