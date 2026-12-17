@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, BookOpen, Check, LogOut, Package, RefreshCw } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Check, Package, Wallet } from 'lucide-react'
 import { apiGet, ApiError, formatDate, formatMoney, kasKeys, kasNames, reportTotals } from '@/lib/api'
 import type { Barang, DetailLaporan, Laporan, Session } from '@/lib/api'
-import churchLogo from '@/assets/church-logo.png'
+import { DashboardLayout } from '@/components/layout/DashboardLayout'
+import { PageHeader } from '@/components/layout/PageHeader'
 
 function useResource<T>(path: string | null, session: Session, onLogout: (expired?: boolean) => void, revision: number) {
   const [state, setState] = useState<{ path: string | null; revision: number; data?: T; error?: string }>({ path: null, revision: -1 })
@@ -68,25 +69,8 @@ export default function DashboardPage({ session, onLogout }: { session: Session;
     setSearch(window.location.search)
   }
 
-  return <div className="dashboard-shell">
-    <a className="dashboard-skip" href="#dashboard-main">Lewati navigasi</a>
-    <header className="dashboard-topbar">
-      <div className="dashboard-topbar-inner">
-        <a className="dashboard-brand" href={href({ view: 'ringkasan' })} onClick={(event) => { event.preventDefault(); navigate({ view: 'ringkasan' }) }} aria-label="Beranda Oikonomos">
-          <img src={churchLogo} width="40" height="40" alt="" /><span>Oikonomos</span>
-        </a>
-        <nav className="dashboard-nav" aria-label="Navigasi utama">
-          {(['ringkasan', 'laporan', 'inventaris'] as const).map((key) => <a key={key} href={href({ view: key })} aria-current={view === key ? 'page' : undefined} onClick={(event) => { event.preventDefault(); navigate({ view: key }) }}>{key === 'ringkasan' ? 'Ringkasan' : key === 'laporan' ? 'Laporan' : 'Inventaris'}</a>)}
-        </nav>
-        <div className="dashboard-account"><span>{session.user.nama}<small>{session.user.peran}</small></span><button type="button" className="dashboard-button" onClick={() => onLogout()}><LogOut size={16} aria-hidden="true" />Keluar</button></div>
-      </div>
-    </header>
-
-    <main id="dashboard-main" className="dashboard-main">
-      <div className="dashboard-heading">
-        <div><h1>{view === 'inventaris' ? 'Inventaris gereja' : view === 'laporan' ? 'Laporan mingguan' : 'Ringkasan pelayanan'}</h1><p>Selamat datang, {session.user.nama}.</p></div>
-        <button className="dashboard-button" type="button" onClick={refresh} disabled={busy}><RefreshCw size={16} aria-hidden="true" />{busy ? 'Memuat data…' : 'Perbarui data'}</button>
-      </div>
+  return <DashboardLayout view={view} session={session} href={(next) => href({ view: next })} onNavigate={(next) => navigate({ view: next })} onLogout={() => onLogout()}>
+      <PageHeader title={view === 'inventaris' ? 'Inventaris gereja' : view === 'laporan' ? 'Laporan mingguan' : 'Ringkasan pelayanan'} description={`Selamat datang, ${session.user.nama}. Pantau keuangan dan aset pelayanan Anda.`} busy={busy} onRefresh={refresh} />
 
       {view !== 'inventaris' && <>
         <div className="dashboard-toolbar"><div><BookOpen size={18} aria-hidden="true" /><span>Periode laporan</span></div><label className="visually-hidden" htmlFor="report-period">Pilih laporan</label>
@@ -100,9 +84,9 @@ export default function DashboardPage({ session, onLogout }: { session: Session;
           {view === 'laporan' && <section className="dashboard-section" aria-labelledby="reports-title"><h2 id="reports-title">Daftar laporan</h2><div className="dashboard-table-wrap"><table><thead><tr><th>Tanggal laporan</th><th>Status</th><th>Detail</th></tr></thead><tbody>{reports.data.map((item) => <tr key={item.id}><th scope="row">{formatDate(item.tanggal)}</th><td>{item.terkunci ? 'Terkunci' : 'Terbuka'}</td><td><button type="button" className="dashboard-button" aria-label={`Lihat laporan ${formatDate(item.tanggal)}`} onClick={() => navigate({ laporan: String(item.id) })}>{item.id === selected?.id ? 'Dipilih' : 'Lihat laporan'}</button></td></tr>)}</tbody></table></div></section>}
           {report.loading ? <LoadingRows label="Memuat rincian keuangan…" /> : report.error ? <ErrorMessage message={report.error} retry={refresh} /> : detail && totals && <>
             <dl className="dashboard-stats">
-              <div><dt>Total saldo akhir</dt><dd data-total-saldo>{formatMoney(detail.total_saldo_akhir)}</dd><span>Seluruh kas per {formatDate(detail.laporan.tanggal)}</span></div>
-              <div><dt>Penerimaan periode ini</dt><dd data-total-masuk>{formatMoney(totals.masuk)}</dd><span>Termasuk persembahan bulanan</span></div>
-              <div><dt>Pengeluaran periode ini</dt><dd>{formatMoney(totals.keluar)}</dd><span>Tercatat pada laporan terpilih</span></div>
+              <div><dt><Wallet size={19} aria-hidden="true" />Total saldo akhir</dt><dd data-total-saldo>{formatMoney(detail.total_saldo_akhir)}</dd><span>Seluruh kas per {formatDate(detail.laporan.tanggal)}</span></div>
+              <div><dt><ArrowDownLeft size={19} aria-hidden="true" />Penerimaan periode ini</dt><dd data-total-masuk>{formatMoney(totals.masuk)}</dd><span>Termasuk persembahan bulanan</span></div>
+              <div><dt><ArrowUpRight size={19} aria-hidden="true" />Pengeluaran periode ini</dt><dd>{formatMoney(totals.keluar)}</dd><span>Tercatat pada laporan terpilih</span></div>
             </dl>
             <section className="dashboard-section" aria-labelledby="cash-title">
               <div className="dashboard-section-heading"><h2 id="cash-title">Posisi empat kas</h2><span>Dalam rupiah</span></div>
@@ -134,7 +118,5 @@ export default function DashboardPage({ session, onLogout }: { session: Session;
         <form className="dashboard-search" onSubmit={(event) => event.preventDefault()}><label htmlFor="inventory-search">Cari inventaris</label><input id="inventory-search" name="q" type="search" autoComplete="off" placeholder="Nama, kode, lokasi, atau penanggung jawab" value={inventoryQuery} onChange={(event) => navigate({ q: event.target.value }, true)} /></form>
         {inventory.loading ? <LoadingRows label="Memuat inventaris…" /> : inventory.error ? <ErrorMessage message={inventory.error} retry={refresh} /> : items?.length ? <div className="dashboard-table-wrap"><table><thead><tr><th>Barang</th><th>Lokasi</th><th>Penanggung jawab</th><th>Kondisi</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}><th scope="row">{item.nama}<small>{item.kode}</small></th><td>{item.lokasi}</td><td>{item.penanggung_jawab}</td><td><span className={item.kondisi === 'baik' ? 'inventory-good' : 'inventory-attention'}>{item.kondisi === 'baik' ? 'Baik' : item.kondisi === 'rusak' ? 'Rusak' : 'Hilang'}</span></td></tr>)}</tbody></table></div> : <div className="dashboard-empty"><Package size={28} aria-hidden="true" /><h2>{inventoryQuery ? 'Barang tidak ditemukan' : 'Belum ada inventaris'}</h2><p>{inventoryQuery ? 'Coba nama, kode, lokasi, atau penanggung jawab lain.' : 'Barang yang dicatat admin akan muncul di sini.'}</p><button className="dashboard-button" type="button" onClick={inventoryQuery ? () => navigate({ q: '' }) : refresh}>{inventoryQuery ? 'Hapus pencarian' : 'Periksa kembali'}</button></div>}
       </section> : <section className="dashboard-inventory-summary" aria-label="Ringkasan inventaris"><div><Package size={22} aria-hidden="true" /><h2>Inventaris gereja</h2></div>{inventory.loading ? <p role="status">Memuat inventaris…</p> : inventory.error ? <ErrorMessage message={inventory.error} retry={refresh} /> : <p>{inventory.data?.length ?? 0} barang tercatat, {inventory.data?.filter((item) => item.kondisi !== 'baik').length ?? 0} rusak atau hilang.</p>}<a href={href({ view: 'inventaris' })} onClick={(event) => { event.preventDefault(); navigate({ view: 'inventaris' }) }}>Lihat inventaris</a></section>}
-      <footer className="dashboard-footer"><span>Oikonomos, untuk pelayanan gereja Anda.</span><span>Akses baca sebagai {session.user.peran}</span></footer>
-    </main>
-  </div>
+  </DashboardLayout>
 }
