@@ -26,7 +26,7 @@ export function DashboardLayout({ view, session, href, onNavigate, onLogout, chi
 
   return <div className="dashboard-shell">
     <a className="dashboard-skip" href="#dashboard-main">Lewati navigasi</a>
-    <div className="app-desktop-sidebar"><Sidebar view={view} href={href} onNavigate={navigate} /></div>
+    <div className="app-desktop-sidebar"><Sidebar view={view} href={href} onNavigate={navigate} admin={session.user.peran === 'admin'} /></div>
     <dialog className="app-mobile-navigation" id="mobile-navigation" ref={dialog} aria-label="Navigasi aplikasi" onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close() }} onKeyDown={(event) => {
       if (event.key !== 'Tab') return
       const controls = event.currentTarget.querySelectorAll<HTMLElement>('button, a[href]')
@@ -36,7 +36,7 @@ export function DashboardLayout({ view, session, href, onNavigate, onLogout, chi
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
     }}>
       <button type="button" className="dashboard-button app-menu-close" aria-label="Tutup menu navigasi" onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true" /></button>
-      <Sidebar view={view} href={href} onNavigate={navigate} />
+      <Sidebar view={view} href={href} onNavigate={navigate} admin={session.user.peran === 'admin'} />
     </dialog>
     <div className="app-workspace">
       <Navbar view={view} session={session} onLogout={onLogout} onOpenMenu={() => dialog.current?.showModal()} />

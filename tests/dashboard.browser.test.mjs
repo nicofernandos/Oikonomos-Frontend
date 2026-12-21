@@ -63,7 +63,7 @@ test('desktop layout separates sidebar, navbar, page header and footer', async (
   assert.equal(await sidebar.getByRole('link', { name: 'Ringkasan', exact: true }).getAttribute('aria-current'), 'page')
   assert.equal(await page.getByRole('banner').getByText(session.user.nama, { exact: true }).isVisible(), true)
   assert.equal(await page.getByRole('main').getByRole('heading', { level: 1 }).innerText(), 'Ringkasan pelayanan')
-  assert.equal(await page.getByRole('contentinfo').getByText(`Akses baca sebagai ${session.user.peran}`).isVisible(), true)
+  assert.equal(await page.getByRole('contentinfo').getByText(`Peran: ${session.user.peran}`).isVisible(), true)
   assert.equal(await page.getByRole('main').evaluate((el) => getComputedStyle(el).textAlign), 'left')
   const menuBox = await sidebar.boundingBox()
   const mainBox = await page.getByRole('main').boundingBox()
@@ -225,7 +225,7 @@ test('dashboard fits mobile to wide desktop without hiding ledger values', async
         assert.equal(brokenAmounts, 0, 'Each ledger amount stays on one readable line')
       }
       if (width === 375 && view === 'Inventaris') {
-        assert.equal(await page.locator('tbody td').evaluateAll((cells) => cells.map((cell) => getComputedStyle(cell, '::before').content).join('|')), '"Lokasi: "|"Penanggung jawab: "|"Kondisi: "')
+        assert.equal(await page.locator('tbody td').evaluateAll((cells) => cells.map((cell) => getComputedStyle(cell, '::before').content).join('|')), '"Lokasi: "|"Penanggung jawab: "|"Kondisi: "|"Tindakan: "')
       }
     }
   }

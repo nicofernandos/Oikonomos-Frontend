@@ -4,6 +4,10 @@ import { apiGet, ApiError, formatDate, formatMoney, kasKeys, kasNames, reportTot
 import type { Barang, DetailLaporan, Laporan, Session } from '@/lib/api'
 import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { InventoryPanel } from '@/components/inventory/InventoryPanel'
+import { FinanceActions } from '@/components/finance/FinanceActions'
+import UsersPage from '@/pages/UsersPage'
+import AccountPage from '@/pages/AccountPage'
 
 function useResource<T>(path: string | null, session: Session, onLogout: (expired?: boolean) => void, revision: number) {
   const [state, setState] = useState<{ path: string | null; revision: number; data?: T; error?: string }>({ path: null, revision: -1 })
@@ -36,7 +40,8 @@ export default function DashboardPage({ session, onLogout }: { session: Session;
   const [search, setSearch] = useState(() => window.location.search)
   const [revision, setRevision] = useState(0)
   const params = new URLSearchParams(search)
-  const view = params.get('view') === 'inventaris' ? 'inventaris' : params.get('view') === 'laporan' ? 'laporan' : 'ringkasan'
+  const requestedView = params.get('view')
+  const view = requestedView === 'akun' ? 'akun' : requestedView === 'pengguna' && session.user.peran === 'admin' ? 'pengguna' : requestedView === 'inventaris' ? 'inventaris' : requestedView === 'laporan' ? 'laporan' : 'ringkasan'
   const query = params.get('transaksi') ?? ''
   const reports = useResource<Laporan[]>('/laporan', session, onLogout, revision)
   const inventory = useResource<Barang[]>('/inventaris', session, onLogout, revision)
@@ -69,6 +74,11 @@ export default function DashboardPage({ session, onLogout }: { session: Session;
     setSearch(window.location.search)
   }
 
+  if (view === 'pengguna' || view === 'akun') return <DashboardLayout view={view} session={session} href={(next) => href({ view: next })} onNavigate={(next) => navigate({ view: next })} onLogout={() => onLogout()}>
+    <div className="dashboard-heading"><div><h1>{view === 'pengguna' ? 'Pengguna' : 'Akun saya'}</h1><p>{view === 'pengguna' ? 'Kelola akun dan hak akses pelayanan.' : 'Profil dan keamanan akun Anda.'}</p></div></div>
+    {view === 'pengguna' ? <UsersPage session={session} onLogout={onLogout} /> : <AccountPage session={session} onLogout={onLogout} />}
+  </DashboardLayout>
+
   return <DashboardLayout view={view} session={session} href={(next) => href({ view: next })} onNavigate={(next) => navigate({ view: next })} onLogout={() => onLogout()}>
       <PageHeader title={view === 'inventaris' ? 'Inventaris gereja' : view === 'laporan' ? 'Laporan mingguan' : 'Ringkasan pelayanan'} description={`Selamat datang, ${session.user.nama}. Pantau keuangan dan aset pelayanan Anda.`} busy={busy} onRefresh={refresh} />
 
@@ -80,6 +90,7 @@ export default function DashboardPage({ session, onLogout }: { session: Session;
           </select>
           {selected && <span className="dashboard-status">{selected.terkunci ? 'Terkunci' : 'Terbuka'}</span>}
         </div>
+        {view === 'laporan' && <FinanceActions session={session} report={detail} onChanged={(id) => { if (id !== undefined) navigate({ laporan: String(id) }); refresh() }} onLogout={onLogout} />}
         {reports.loading ? <LoadingRows label="Memuat daftar laporan…" /> : reports.error ? <ErrorMessage message={reports.error} retry={refresh} /> : !reports.data?.length ? <div className="dashboard-empty"><BookOpen size={28} aria-hidden="true" /><h2>Belum ada laporan mingguan</h2><p>Bendahara perlu menyiapkan saldo awal terverifikasi dan membuat laporan melalui API keuangan.</p><button type="button" className="dashboard-button" onClick={refresh}>Periksa kembali</button></div> : <>
           {view === 'laporan' && <section className="dashboard-section" aria-labelledby="reports-title"><h2 id="reports-title">Daftar laporan</h2><div className="dashboard-table-wrap"><table><thead><tr><th>Tanggal laporan</th><th>Status</th><th>Detail</th></tr></thead><tbody>{reports.data.map((item) => <tr key={item.id}><th scope="row">{formatDate(item.tanggal)}</th><td>{item.terkunci ? 'Terkunci' : 'Terbuka'}</td><td><button type="button" className="dashboard-button" aria-label={`Lihat laporan ${formatDate(item.tanggal)}`} onClick={() => navigate({ laporan: String(item.id) })}>{item.id === selected?.id ? 'Dipilih' : 'Lihat laporan'}</button></td></tr>)}</tbody></table></div></section>}
           {report.loading ? <LoadingRows label="Memuat rincian keuangan…" /> : report.error ? <ErrorMessage message={report.error} retry={refresh} /> : detail && totals && <>
@@ -114,9 +125,6 @@ export default function DashboardPage({ session, onLogout }: { session: Session;
         </>}
       </>}
 
-      {view === 'inventaris' ? <section className="dashboard-section" aria-labelledby="inventory-title"><div className="dashboard-section-heading"><h2 id="inventory-title">Daftar barang</h2>{inventory.data && <span>{inventory.data.length} barang tercatat</span>}</div>
-        <form className="dashboard-search" onSubmit={(event) => event.preventDefault()}><label htmlFor="inventory-search">Cari inventaris</label><input id="inventory-search" name="q" type="search" autoComplete="off" placeholder="Nama, kode, lokasi, atau penanggung jawab" value={inventoryQuery} onChange={(event) => navigate({ q: event.target.value }, true)} /></form>
-        {inventory.loading ? <LoadingRows label="Memuat inventaris…" /> : inventory.error ? <ErrorMessage message={inventory.error} retry={refresh} /> : items?.length ? <div className="dashboard-table-wrap"><table><thead><tr><th>Barang</th><th>Lokasi</th><th>Penanggung jawab</th><th>Kondisi</th></tr></thead><tbody>{items.map((item) => <tr key={item.id}><th scope="row">{item.nama}<small>{item.kode}</small></th><td>{item.lokasi}</td><td>{item.penanggung_jawab}</td><td><span className={item.kondisi === 'baik' ? 'inventory-good' : 'inventory-attention'}>{item.kondisi === 'baik' ? 'Baik' : item.kondisi === 'rusak' ? 'Rusak' : 'Hilang'}</span></td></tr>)}</tbody></table></div> : <div className="dashboard-empty"><Package size={28} aria-hidden="true" /><h2>{inventoryQuery ? 'Barang tidak ditemukan' : 'Belum ada inventaris'}</h2><p>{inventoryQuery ? 'Coba nama, kode, lokasi, atau penanggung jawab lain.' : 'Barang yang dicatat admin akan muncul di sini.'}</p><button className="dashboard-button" type="button" onClick={inventoryQuery ? () => navigate({ q: '' }) : refresh}>{inventoryQuery ? 'Hapus pencarian' : 'Periksa kembali'}</button></div>}
-      </section> : <section className="dashboard-inventory-summary" aria-label="Ringkasan inventaris"><div><Package size={22} aria-hidden="true" /><h2>Inventaris gereja</h2></div>{inventory.loading ? <p role="status">Memuat inventaris…</p> : inventory.error ? <ErrorMessage message={inventory.error} retry={refresh} /> : <p>{inventory.data?.length ?? 0} barang tercatat, {inventory.data?.filter((item) => item.kondisi !== 'baik').length ?? 0} rusak atau hilang.</p>}<a href={href({ view: 'inventaris' })} onClick={(event) => { event.preventDefault(); navigate({ view: 'inventaris' }) }}>Lihat inventaris</a></section>}
+      {view === 'inventaris' ? <InventoryPanel session={session} items={items} count={inventory.data?.length} loading={inventory.loading} error={inventory.error} query={inventoryQuery} onQueryChange={(q, replace = false) => navigate({ q }, replace)} onRefresh={refresh} onLogout={onLogout} /> : <section className="dashboard-inventory-summary" aria-label="Ringkasan inventaris"><div><Package size={22} aria-hidden="true" /><h2>Inventaris gereja</h2></div>{inventory.loading ? <p role="status">Memuat inventaris…</p> : inventory.error ? <ErrorMessage message={inventory.error} retry={refresh} /> : <p>{inventory.data?.length ?? 0} barang tercatat, {inventory.data?.filter((item) => item.kondisi !== 'baik').length ?? 0} rusak atau hilang.</p>}<a href={href({ view: 'inventaris' })} onClick={(event) => { event.preventDefault(); navigate({ view: 'inventaris' }) }}>Lihat inventaris</a></section>}
   </DashboardLayout>
 }
