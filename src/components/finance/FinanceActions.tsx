@@ -21,7 +21,7 @@ function integerField(data: FormData, name: string, allowZero = false): string {
 
 export function FinanceActions({ session, report, onChanged, onLogout }: FinanceActionsProps) {
   const [notice, setNotice] = useState('')
-  const canWrite = session.user.peran === 'bendahara'
+  const canWrite = session.user.peran === 'bendahara || admin'
   const canLock = session.user.peran === (import.meta.env.VITE_REQUIRE_MAJELIS_APPROVAL === 'true' ? 'majelis' : 'bendahara')
   if (!canWrite && !canLock) return null
   return <section className="dashboard-section" aria-label="Tindakan keuangan">
