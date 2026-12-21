@@ -124,6 +124,15 @@ test('network failure restores the form without showing success', async (t) => {
   assert.equal(await page.getByRole('button', { name: 'Keluar' }).count(), 0)
 })
 
+test('non-JSON proxy failure shows a usable error instead of a JSON parser exception', async (t) => {
+  const { page } = await openPage(t, (route) => route.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad Gateway</html>' }))
+  await credentials(page)
+  await page.getByRole('button', { name: 'Login', exact: true }).click()
+  await page.getByRole('alert').waitFor()
+  assert.equal(await page.getByRole('alert').textContent(), 'Request gagal (502). Silakan coba lagi.')
+  assert.equal(await page.getByRole('button', { name: 'Login', exact: true }).isEnabled(), true)
+})
+
 test('layout fits phone through desktop, with church logo and keyboard focus', async (t) => {
   const { page } = await openPage(t)
   assert.equal(await page.getByRole('img', { name: 'Logo gereja' }).evaluate((image) => image.complete && image.naturalWidth > 0), true)

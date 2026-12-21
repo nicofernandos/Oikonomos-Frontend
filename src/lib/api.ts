@@ -1,53 +1,57 @@
-export type Session = {
-  access_token: string
-  user: { id: number; username: string; nama: string; peran: 'admin' | 'bendahara' | 'majelis' }
-}
+import type { DetailLaporan, Kas, LoginResponse } from '@/types/api'
+
+export type { Barang, DetailLaporan, Kas, Laporan, Transaksi } from '@/types/api'
+export type Session = LoginResponse
 
 export const kasNames = {
   gereja: 'Kas Gereja', pusat: 'Kas Pusat', diakonia: 'Kas Diakonia', pembangunan: 'Kas Pembangunan',
 } as const
-export type Kas = keyof typeof kasNames
 export const kasKeys = Object.keys(kasNames) as Kas[]
-export type Laporan = { id: number; tanggal: string; terkunci: boolean }
-export type Transaksi = {
-  id: string; laporan_id: number; kas: Kas; jenis: 'masuk' | 'keluar'
-  uraian: string; nominal: string; tanggal: string
-}
-export type DetailLaporan = {
-  laporan: Laporan
-  kas: Record<Kas, {
-    saldo_lalu: string; saldo_akhir: string
-    penerimaan: Transaksi[]; pengeluaran: Transaksi[]
-    total_penerimaan: string; total_pengeluaran: string
-  }>
-  total_saldo_lalu: string; total_saldo_akhir: string
-  total_persembahan: string
-  rekonsiliasi: { kas: Kas; saldo_sistem: string; saldo_fisik: string; selisih: string }[]
-}
-export type Barang = {
-  id: string; kode: string; nama: string; lokasi: string
-  kondisi: 'baik' | 'rusak' | 'hilang'; penanggung_jawab: string
-}
 
 export class ApiError extends Error {
   status: number
-  constructor(message: string, status: number) {
+  retryAfter: string | null
+  constructor(message: string, status: number, retryAfter: string | null = null) {
     super(message)
+    this.name = 'ApiError'
     this.status = status
+    this.retryAfter = retryAfter
   }
 }
 
-export async function apiGet<T>(path: string, token: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(`${import.meta.env.VITE_API_ORIGIN ?? ''}/api${path}`, {
-    headers: { Authorization: `Bearer ${token}` }, signal,
+export type ApiOptions = Omit<RequestInit, 'body'> & { token?: string; json?: unknown; responseType?: 'json' | 'text' }
+
+export async function apiRequest<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  const { token, json, responseType = 'json', ...init } = options
+  const headers = new Headers(init.headers)
+  headers.set('Accept', responseType === 'text' ? 'text/plain' : 'application/json')
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (json !== undefined) headers.set('Content-Type', 'application/json')
+  const origin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/+$/, '')
+  const response = await fetch(`${origin}/api${path}`, {
+    ...init, headers, ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
   })
-  const data = await response.json().catch(() => null)
+  const raw = await response.text()
+  let data: unknown = null
+  try { data = JSON.parse(raw) } catch { /* Proxy errors may be HTML instead of JSON. */ }
   if (!response.ok) {
-    const message = Array.isArray(data?.message) ? data.message.join(', ') : data?.message
-    throw new ApiError(typeof message === 'string' ? message : 'Data belum dapat dimuat. Silakan coba lagi.', response.status)
+    let message = `Request gagal (${response.status}). Silakan coba lagi.`
+    if (data && typeof data === 'object' && 'message' in data) {
+      if (typeof data.message === 'string' && data.message) message = data.message
+      if (Array.isArray(data.message)) {
+        const messages = data.message.filter((item): item is string => typeof item === 'string' && item.length > 0)
+        if (messages.length) message = messages.join(', ')
+      }
+    }
+    throw new ApiError(message, response.status, response.headers.get('Retry-After'))
   }
+  if (responseType === 'text') return raw as T
   if (data === null) throw new Error('Respons API tidak valid. Silakan coba lagi.')
   return data as T
+}
+
+export function apiGet<T>(path: string, token: string, signal: AbortSignal): Promise<T> {
+  return apiRequest<T>(path, { token, signal })
 }
 
 const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })

@@ -3,6 +3,7 @@ import type { SubmitEvent } from 'react'
 import { Eye, EyeOff, LockKeyhole, UserRound } from 'lucide-react'
 import { useLoading } from '@/contexts/LoadingContext'
 import type { Session } from '@/lib/api'
+import { authApi } from '@/lib/services'
 
 const logoFiles = import.meta.glob<string>(
   '/src/assets/church-logo.{svg,png,webp,jpg,jpeg}',
@@ -39,24 +40,7 @@ export default function LoginPage({ onLogin, notice = '' }: { onLogin: (session:
 
     try {
       await withLoading(async () => {
-        const apiOrigin = import.meta.env.VITE_API_ORIGIN ?? ''
-        const response = await fetch(`${apiOrigin}/api/auth/login`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ username, password }),
-        })
-
-        const data = await response.json()
-
-        if (!response.ok) {
-          const message = Array.isArray(data.message)
-            ? data.message.join(', ')
-            : data.message
-
-          throw new Error(message || 'Login gagal')
-        }
+        const data = await authApi.login({ username, password })
 
         try {
           if (rememberUsername) {

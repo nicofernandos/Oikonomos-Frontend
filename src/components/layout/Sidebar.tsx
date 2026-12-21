@@ -1,17 +1,20 @@
-import { BookOpen, LayoutDashboard, Package, ShieldCheck } from 'lucide-react'
+import { BookOpen, LayoutDashboard, Package, ShieldCheck, Users, UserRound } from 'lucide-react'
 import churchLogo from '@/assets/church-logo.png'
 
 import { viewLabels, type DashboardView } from './navigation'
 
-export function Sidebar({ view, href, onNavigate }: {
+export function Sidebar({ view, href, onNavigate, admin = false }: {
   view: DashboardView
   href: (view: DashboardView) => string
   onNavigate: (view: DashboardView) => void
+  admin?: boolean
 }) {
   const links = [
     { view: 'ringkasan', icon: LayoutDashboard },
     { view: 'laporan', icon: BookOpen },
     { view: 'inventaris', icon: Package },
+    ...(admin ? [{ view: 'pengguna' as const, icon: Users }] : []),
+    { view: 'akun', icon: UserRound },
   ] as const
 
   return <aside className="app-sidebar" aria-label="Menu aplikasi">
