@@ -60,6 +60,19 @@ test.each(cases)('%s %s uses the documented request contract', async (method, pa
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })
 
+test('opening balance status uses authenticated GET and passes cancellation', async () => {
+  const status = { per_tanggal: '2026-11-08', lengkap: false, dapat_diisi: true, saldo: [] }
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(status)))
+  vi.stubGlobal('fetch', fetchMock)
+  const controller = new AbortController()
+  expect(await financeApi.openingBalance(token, controller.signal)).toEqual(status)
+  const [url, init] = fetchMock.mock.calls[0]
+  expect(url).toBe('/api/saldo/awal')
+  expect(init.method ?? 'GET').toBe('GET')
+  expect(init.headers.get('Authorization')).toBe(`Bearer ${token}`)
+  expect(init.signal).toBe(controller.signal)
+})
+
 test('list requests pass their abort signal to fetch', async () => {
   const controller = new AbortController()
   const fetchMock = vi.fn().mockResolvedValue(new Response('[]'))

@@ -1,7 +1,7 @@
 import { apiRequest } from './api'
 import type {
-  Barang, DetailBarang, DetailLaporan, HealthResponse, Kondisi, Laporan, LoginResponse,
-  Peminjaman, Rekonsiliasi, RiwayatKondisi, SaldoResponse, TambahPersembahanResponse,
+  Barang, DetailBarang, DetailLaporan, HealthResponse, Kas, Kondisi, Laporan, LoginResponse,
+  Peminjaman, Rekonsiliasi, RiwayatKondisi, SaldoAwalResponse, SaldoResponse, TambahPersembahanResponse,
   Transaksi, UbahKondisiResponse, User,
 } from '@/types/api'
 
@@ -11,6 +11,7 @@ export type UpdateUserInput = Partial<Pick<User, 'nama' | 'peran' | 'aktif'>>
 export type TransactionInput = Pick<Transaksi, 'kas' | 'jenis' | 'uraian' | 'nominal' | 'tanggal'> & { koreksi_dari?: string | null }
 export type OfferingInput = { nama: string; bulan: string; tanggal: string; nominal: string }
 export type ReconciliationInput = Pick<Rekonsiliasi, 'kas' | 'saldo_fisik'>
+export type OpeningBalanceInput = { per_tanggal: '2026-11-08'; kas: Record<Kas, string>; dikonfirmasi: true; catatan: string }
 export type InventoryMetadataInput = Pick<Barang, 'kode' | 'nama' | 'lokasi' | 'penanggung_jawab'> & { keterangan?: string | null; transaksi_id?: string | null }
 export type CreateInventoryInput = InventoryMetadataInput & { kondisi?: Kondisi }
 export type ConditionInput = { kondisi: Kondisi; catatan: string }
@@ -42,6 +43,8 @@ export const usersApi = {
 }
 
 export const financeApi = {
+  openingBalance: (token: string, signal?: AbortSignal) => apiRequest<SaldoAwalResponse>('/saldo/awal', { token, signal }),
+  setOpeningBalance: (token: string, json: OpeningBalanceInput) => apiRequest<SaldoAwalResponse>('/saldo/awal', { method: 'POST', token, json }),
   list: (token: string, signal?: AbortSignal) => apiRequest<Laporan[]>('/laporan', { token, signal }),
   create: (token: string, tanggal: string) => apiRequest<Laporan>('/laporan', { method: 'POST', token, json: { tanggal } }),
   detail: async (token: string, id: number, signal?: AbortSignal) => apiRequest<DetailLaporan>(`/laporan/${numericId(id)}`, { token, signal }),

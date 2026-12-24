@@ -19,7 +19,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'https://api-oikonomos.nicode.my.id',
+        target: 'http://localhost:3000',
         changeOrigin: true,
       },
     },

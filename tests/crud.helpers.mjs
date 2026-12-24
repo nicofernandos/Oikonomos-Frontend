@@ -48,6 +48,7 @@ export function setupCrudTests() {
         if (method === 'GET') {
           const data = {
             '/api/auth/me': session.user, '/api/laporan': state.reports,
+            '/api/saldo/awal': { per_tanggal: '2026-11-08', lengkap: false, dapat_diisi: false, saldo: [] },
             '/api/laporan/7': state.detail, '/api/inventaris': state.inventory,
             '/api/users': state.users,
           }[path]

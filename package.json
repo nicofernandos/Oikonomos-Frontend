@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:login": "node --test tests/login.browser.test.mjs",
     "test:dashboard": "node --test tests/dashboard.browser.test.mjs",
-    "test:crud": "node --test tests/inventory-crud.browser.test.mjs tests/finance-crud.browser.test.mjs tests/users-crud.browser.test.mjs",
+    "test:crud": "node --test tests/inventory-crud.browser.test.mjs tests/finance-crud.browser.test.mjs tests/users-crud.browser.test.mjs tests/opening-balance.browser.test.mjs",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"

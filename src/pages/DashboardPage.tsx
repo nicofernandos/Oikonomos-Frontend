@@ -6,6 +6,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { InventoryPanel } from '@/components/inventory/InventoryPanel'
 import { FinanceActions } from '@/components/finance/FinanceActions'
+import { OpeningBalanceSetup } from '@/components/finance/OpeningBalanceSetup'
 import UsersPage from '@/pages/UsersPage'
 import AccountPage from '@/pages/AccountPage'
 
@@ -90,8 +91,9 @@ export default function DashboardPage({ session, onLogout }: { session: Session;
           </select>
           {selected && <span className="dashboard-status">{selected.terkunci ? 'Terkunci' : 'Terbuka'}</span>}
         </div>
+        {view === 'laporan' && session.user.peran === 'admin' && <OpeningBalanceSetup session={session} revision={revision} onChanged={refresh} onLogout={onLogout} />}
         {view === 'laporan' && <FinanceActions session={session} report={detail} onChanged={(id) => { if (id !== undefined) navigate({ laporan: String(id) }); refresh() }} onLogout={onLogout} />}
-        {reports.loading ? <LoadingRows label="Memuat daftar laporan…" /> : reports.error ? <ErrorMessage message={reports.error} retry={refresh} /> : !reports.data?.length ? <div className="dashboard-empty"><BookOpen size={28} aria-hidden="true" /><h2>Belum ada laporan mingguan</h2><p>Bendahara perlu menyiapkan saldo awal terverifikasi dan membuat laporan melalui API keuangan.</p><button type="button" className="dashboard-button" onClick={refresh}>Periksa kembali</button></div> : <>
+        {reports.loading ? <LoadingRows label="Memuat daftar laporan…" /> : reports.error ? <ErrorMessage message={reports.error} retry={refresh} /> : !reports.data?.length ? <div className="dashboard-empty"><BookOpen size={28} aria-hidden="true" /><h2>Belum ada laporan mingguan</h2><p>Admin menyiapkan saldo awal asli yang terverifikasi melalui menu Laporan. Setelah lengkap, admin atau bendahara dapat membuat laporan pertama.</p><button type="button" className="dashboard-button" onClick={refresh}>Periksa kembali</button></div> : <>
           {view === 'laporan' && <section className="dashboard-section" aria-labelledby="reports-title"><h2 id="reports-title">Daftar laporan</h2><div className="dashboard-table-wrap"><table><thead><tr><th>Tanggal laporan</th><th>Status</th><th>Detail</th></tr></thead><tbody>{reports.data.map((item) => <tr key={item.id}><th scope="row">{formatDate(item.tanggal)}</th><td>{item.terkunci ? 'Terkunci' : 'Terbuka'}</td><td><button type="button" className="dashboard-button" aria-label={`Lihat laporan ${formatDate(item.tanggal)}`} onClick={() => navigate({ laporan: String(item.id) })}>{item.id === selected?.id ? 'Dipilih' : 'Lihat laporan'}</button></td></tr>)}</tbody></table></div></section>}
           {report.loading ? <LoadingRows label="Memuat rincian keuangan…" /> : report.error ? <ErrorMessage message={report.error} retry={refresh} /> : detail && totals && <>
             <dl className="dashboard-stats">
