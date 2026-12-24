@@ -94,6 +94,13 @@ export interface TambahPersembahanResponse {
   peringatan: string[];
 }
 
+export interface SaldoAwalResponse {
+  per_tanggal: '2026-11-08';
+  lengkap: boolean;
+  dapat_diisi: boolean;
+  saldo: { kas: Kas; nominal: Uang; per_tanggal: string }[];
+}
+
 export interface SaldoResponse {
   tanggal: string;
   kas: Record<Kas, Uang>;

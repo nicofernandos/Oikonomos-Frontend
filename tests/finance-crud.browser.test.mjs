@@ -43,14 +43,22 @@ for (const role of ['admin', 'majelis', 'bendahara']) {
   test(`hak akses formulir keuangan untuk ${role}`, async (t) => {
     const { page, requests, state } = await login(t, { role })
     await openFinance(page, state)
-    const write = role === 'bendahara'
-    const lock = role === (process.env.VITE_REQUIRE_MAJELIS_APPROVAL === 'true' ? 'majelis' : 'bendahara')
+    const write = role === 'admin' || role === 'bendahara'
+    const lock = role === 'admin' || role === (process.env.VITE_REQUIRE_MAJELIS_APPROVAL === 'true' ? 'majelis' : 'bendahara')
     assert.equal(await page.getByRole('form', { name: 'Buat laporan', exact: true }).count(), write ? 1 : 0)
     assert.equal(await page.getByRole('form', { name: 'Tambah transaksi', exact: true }).count(), write ? 1 : 0)
     assert.equal(await page.getByRole('form', { name: 'Kunci laporan', exact: true }).count(), lock ? 1 : 0)
     assert.equal(writes(requests).length, 0)
   })
 }
+
+test('admin is told permanent locking still requires backend approval integrity', async (t) => {
+  const { page, state } = await login(t, { role: 'admin' })
+  await openFinance(page, state)
+  const form = page.getByRole('form', { name: 'Kunci laporan', exact: true })
+  assert.match(await form.innerText(), /termasuk admin/i)
+  assert.match(await form.innerText(), /bukan penginput transaksi terakhir/i)
+})
 
 for (const status of [401, 403, 409]) {
   test(`HTTP ${status}: tidak mengulangi POST dan mempertahankan input kecuali sesi berakhir`, async (t) => {
@@ -125,9 +133,10 @@ test('nominal dan koreksi menolak nilai nonkanonik serta di atas batas BIGINT', 
   assert.equal(writes(requests).length, 0)
 })
 
-test('penguncian memerlukan konfirmasi permanen dan menonaktifkan formulir setelah sukses', async (t) => {
+for (const actor of ['standard', 'admin']) {
+test(`penguncian ${actor} memerlukan konfirmasi permanen dan menonaktifkan formulir setelah sukses`, async (t) => {
   const approval = process.env.VITE_REQUIRE_MAJELIS_APPROVAL === 'true'
-  const { page, requests, state } = await login(t, { role: approval ? 'majelis' : 'bendahara', handle: async ({ route, path, method, state }) => {
+  const { page, requests, state } = await login(t, { role: actor === 'admin' ? 'admin' : approval ? 'majelis' : 'bendahara', handle: async ({ route, path, method, state }) => {
     if (path.endsWith('/kunci') && method === 'POST') {
       state.detail.laporan.terkunci = true
       await route.fulfill({ status: 201, json: state.detail.laporan })
@@ -144,8 +153,14 @@ test('penguncian memerlukan konfirmasi permanen dan menonaktifkan formulir setel
   await page.waitForFunction(() => window.__financeRefreshed === true)
   assert.deepEqual(writes(requests)[0].body, {})
   assert.equal(await form.getByRole('button').isDisabled(), true)
-  if (!approval) assert.equal(await page.getByRole('form', { name: 'Tambah transaksi', exact: true }).getByLabel('Uraian').isDisabled(), true)
+  if (actor === 'admin' || !approval) {
+    for (const name of ['Tambah transaksi', 'Tambah persembahan', 'Rekonsiliasi kas']) {
+      assert.equal(await page.getByRole('form', { name, exact: true }).getByRole('button').isDisabled(), true)
+    }
+  }
+  assert.equal(await page.getByRole('button', { name: /buka kunci|hapus laporan/i }).count(), 0)
 })
+}
 
 test('rekonsiliasi menerima nol tanpa mengirim saldo sistem', async (t) => {
   const { page, requests, state } = await login(t, { role: 'bendahara', handle: async ({ route, path, method, body }) => {
@@ -184,8 +199,8 @@ test('persembahan mengirim bulan hari pertama dan peringatan sukses tanpa transa
   assert.deepEqual(writes(requests)[0].body, { nama: 'Jemaat Contoh', bulan: '2026-11-01', tanggal: '2026-11-15', nominal: '50000' })
 })
 
-test('transaksi mempertahankan nominal dan ID koreksi BIGINT serta menyegarkan rincian', async (t) => {
-  const { page, requests, state } = await login(t, { role: 'bendahara', handle: async ({ route, path, method, body, state }) => {
+test('admin mempertahankan nominal dan ID koreksi BIGINT serta menyegarkan rincian transaksi', async (t) => {
+  const { page, requests, state } = await login(t, { role: 'admin', handle: async ({ route, path, method, body, state }) => {
     if (path.endsWith('/transaksi') && method === 'POST') {
       const transaction = { ...body, id: '9007199254740999', laporan_id: 7 }
       state.detail.kas.diakonia.pengeluaran.push(transaction)

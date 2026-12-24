@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { MutationForm } from '@/components/MutationForm'
 import { kasKeys, kasNames, type Session } from '@/lib/api'
 import { financeApi } from '@/lib/services'
+import { integerField } from '@/lib/finance-form'
 import type { DetailLaporan, Kas } from '@/types/api'
 
 export interface FinanceActionsProps {
@@ -11,18 +12,11 @@ export interface FinanceActionsProps {
   onLogout: (expired?: boolean) => void
 }
 
-function integerField(data: FormData, name: string, allowZero = false): string {
-  const value = String(data.get(name) ?? '')
-  if (!(allowZero ? /^(0|[1-9]\d*)$/ : /^[1-9]\d*$/).test(value) || value.length > 19 || BigInt(value) > 9223372036854775807n) {
-    throw new Error('Nilai harus berupa bilangan bulat kanonik dalam batas 9223372036854775807.')
-  }
-  return value
-}
 
 export function FinanceActions({ session, report, onChanged, onLogout }: FinanceActionsProps) {
   const [notice, setNotice] = useState('')
-  const canWrite = session.user.peran === 'bendahara || admin'
-  const canLock = session.user.peran === (import.meta.env.VITE_REQUIRE_MAJELIS_APPROVAL === 'true' ? 'majelis' : 'bendahara')
+  const canWrite = session.user.peran === 'admin' || session.user.peran === 'bendahara'
+  const canLock = session.user.peran === 'admin' || session.user.peran === (import.meta.env.VITE_REQUIRE_MAJELIS_APPROVAL === 'true' ? 'majelis' : 'bendahara')
   if (!canWrite && !canLock) return null
   return <section className="dashboard-section" aria-label="Tindakan keuangan">
     {notice && <p role="status">{notice}</p>}
@@ -78,7 +72,7 @@ export function FinanceActions({ session, report, onChanged, onLogout }: Finance
       onChanged(report.laporan.id)
       return 'Laporan berhasil dikunci permanen.'
     }}>
-      <p>Penguncian bersifat permanen. Pastikan rekonsiliasi keempat kas sudah sesuai.</p>
+      <p>Penguncian bersifat permanen, termasuk admin tidak dapat mengubah laporan terkunci. Pastikan rekonsiliasi keempat kas sudah sesuai. Jika mode persetujuan aktif, penyetuju (termasuk admin) harus bukan penginput transaksi terakhir. Backend tetap memvalidasi seluruh syarat.</p>
       <label><input type="checkbox" required name="konfirmasi" />Saya memahami penguncian bersifat permanen</label>
     </MutationForm>}
   </section>
